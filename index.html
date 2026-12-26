@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<title>Nexora Store</title>
+<meta name="claude:search" content="Nexora Store is a demo online shop in Uzbek. Browse products by category, search, add to a cart and place a demo order with prices in so‘m. Light and dark themes.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+:root{--bg:#f3f4f8;--card:#fff;--tx:#161a2b;--mut:#666c80;--ac:#5b2be0;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#10121b;--card:#1b1e2c;--tx:#eef0f8;--mut:#9ca2b8;--ac:#8b6cff;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#10121b;--card:#1b1e2c;--tx:#eef0f8;--mut:#9ca2b8;--ac:#8b6cff;color-scheme:dark}
+*{box-sizing:border-box;margin:0}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{background:var(--bg);color:var(--tx);font:15px system-ui,sans-serif}
+main,header{max-width:1100px;margin:auto;padding:14px}
+header{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+h1{font-size:22px;color:var(--ac);margin-right:auto}
+button,input{font:inherit;border-radius:10px;border:1px solid #8884;padding:9px 13px;background:var(--card);color:var(--tx)}
+button{cursor:pointer}
+.main,.on{background:var(--ac);color:#fff;border-color:var(--ac)}
+#q{width:100%}
+#cats{display:flex;gap:8px;overflow-x:auto;margin-bottom:14px;white-space:nowrap}
+#list{display:grid;grid-template-columns:repeat(auto-fill,minmax(155px,1fr));gap:12px}
+article{background:var(--card);border-radius:14px;padding:10px;display:flex;flex-direction:column;gap:7px}
+.pic{font-size:64px;text-align:center;background:var(--bg);border-radius:10px;padding:18px 0}
+article h3{font-size:14px;font-weight:500;flex:1}
+dialog{margin:auto;width:min(94vw,420px);border:0;border-radius:16px;padding:18px;background:var(--card);color:var(--tx)}
+.row{display:flex;gap:8px;align-items:center;margin:10px 0}
+.row span{flex:1}
+dialog input{width:100%;margin-bottom:8px}
+</style>
+</head>
+<body>
+<header>
+<h1>Nexora Store</h1>
+<button id="theme" aria-label="Mavzuni almashtirish">◐</button>
+<button id="open" class="main">Savat (<span id="n">0</span>)</button>
+<input id="q" type="search" placeholder="Mahsulot qidirish" aria-label="Qidirish">
+</header>
+<main><nav id="cats"></nav><section id="list"></section></main>
+<dialog id="d">
+<h2>Savat</h2>
+<div id="items"></div>
+<p><b id="sum"></b></p>
+<form id="f">
+<button class="main">Buyurtma berish</button>
+</form>
+<p id="msg" role="status"></p>
+<button id="close">Yopish</button>
+</dialog>
+<script>
+const P = [
+['📱','Smartfon 128 GB','Elektronika',2490000],['💻','Noutbuk 15.6"','Elektronika',6990000],['🎧','Simsiz quloqchin','Elektronika',249000],['⌚','Aqlli soat','Elektronika',399000],
+['👕','Paxtali futbolka','Kiyim',89000],['👟','Krossovka','Kiyim',329000],['🧥','Qishki kurtka','Kiyim',549000],['🎒','Ryukzak','Kiyim',179000],
+['🫖','Elektr choynak','Uy',159000],['🍳','Tova 28 sm','Uy',139000],['💡','Stol chirog‘i','Uy',99000],['🧹','Changyutgich','Uy',890000],
+['🧸','Yumshoq ayiqcha','Bolalar',119000],['🚗','O‘yinchoq mashina','Bolalar',75000],['🧩','Konstruktor','Bolalar',210000],['⚽','Futbol to‘pi','Bolalar',130000]];
+const $ = id => document.getElementById(id);
+const som = v => v.toLocaleString('ru-RU') + ' so‘m';
+let cart = {}, cat = 'Hammasi';
+try { cart = JSON.parse(localStorage.getItem('cart')) || {}; } catch {}
+function show() {
+  const q = $('q').value.toLowerCase();
+  $('cats').innerHTML = ['Hammasi', ...new Set(P.map(p => p[2]))].map(c => `<button data-c="${c}" class="${c===cat?'on':''}">${c}</button>`).join('');
+  $('list').innerHTML = P.map((p,i) => (cat==='Hammasi' || p[2]===cat) && p[1].toLowerCase().includes(q)
+    ? `<article><div class="pic">${p[0]}</div><h3>${p[1]}</h3><b>${som(p[3])}</b><button class="main" data-add="${i}">Savatga</button></article>` : '').join('') || '<p>Mahsulot topilmadi. Boshqa so‘z bilan qidiring.</p>';
+}
+function basket() {
+  try { localStorage.setItem('cart', JSON.stringify(cart)); } catch {}
+  const e = Object.entries(cart);
+  $('n').textContent = e.reduce((s,[,k]) => s+k, 0);
+  $('items').innerHTML = e.map(([i,k]) => `<div class="row"><span>${P[i][1]}</span><button data-m="${i}" aria-label="Kamaytirish">−</button>${k}<button data-add="${i}" aria-label="Ko‘paytirish">+</button></div>`).join('') || '<p>Savat bo‘sh. Mahsulot qo‘shing.</p>';
+  $('sum').textContent = 'Jami: ' + som(e.reduce((s,[i,k]) => s+P[i][3]*k, 0));
+  $('f').hidden = !e.length;
+}
+document.addEventListener('click', ev => {
+  const {c, add, m} = ev.target.dataset;
+  if (c) { cat = c; show(); }
+  if (add !== undefined) { cart[add] = (cart[add]||0)+1; $('msg').textContent = ''; basket(); }
+  if (m !== undefined) { if (!--cart[m]) delete cart[m]; basket(); }
+});
+$('q').oninput = show;
+$('open').onclick = () => $('d').showModal();
+$('close').onclick = () => $('d').close();
+const tg = window.Telegram?.WebApp;
+tg?.ready(); tg?.expand();
+$('f').onsubmit = e => {
+  e.preventDefault();
+  const bot = new URLSearchParams(location.search).get('bot');
+  if (!tg || tg.platform === 'unknown' || !bot) { $('msg').textContent = 'Buyurtma berish uchun do‘konni botdagi Open tugmasi orqali oching.'; return; }
+  const code = P.map((p,i) => Math.min(cart[i]||0, 255).toString(16).padStart(2,'0')).join('');
+  cart = {}; basket();
+  tg.openTelegramLink(`https://t.me/${bot}?start=${code}`);
+  tg.close();
+};
+$('theme').onclick = () => {
+  const r = document.documentElement;
+  const dark = r.dataset.theme ? r.dataset.theme==='dark' : matchMedia('(prefers-color-scheme:dark)').matches;
+  r.dataset.theme = dark ? 'light' : 'dark';
+};
+show(); basket();
+</script>
+</body>
+</html>
